@@ -1,0 +1,18 @@
+.env
+.env.*
+!.env.example
+*.log
+
+# Datos de trabajo: los CSV/ZIP originales ocupan varios GB y no se publican
+datos/originales/
+recorridos-realizados-2025/
+*.csv
+*.zip
+workflows/local/
+
+# Respaldo de PostgreSQL: se publicar� aparte como asset de una Release
+BD/
+
+# Capturas antiguas archivadas localmente
+capturas/Metabase/anteriores/
+
