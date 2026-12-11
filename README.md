@@ -20,6 +20,16 @@ Los puertos se pueden configurar en `.env`. PostgreSQL, n8n, Metabase y Ollama q
 - Consultas por Telegram: resumen general, top de estaciones de origen, resumen mensual, comparación anual y top 5 de orígenes por año.
 - El respaldo público distribuye la tabla normalizada `public.ecobici_trips`; no incluye los CSV originales ni las tablas raw.
 
+## Capturas
+
+### Workflow de consultas por Telegram
+
+![Workflow de n8n con consultas de EcoBici por Telegram](capturas/N8N/Consultas%20EcoBici%20por%20Telegram.png)
+
+### Dashboard de Metabase
+
+![Dashboard de EcoBici 2023–2025 en Metabase](capturas/Metabase/MetaBase_Actualizado.png)
+
 > Los CSV originales no se incluyen en el repositorio porque ocupan varios GB. El workflow principal de Telegram está exportado en `workflows/Consultas_EcoBici_por_Telegram.json` sin referencias a credenciales de la instancia. Al importarlo, hay que seleccionar las credenciales propias de PostgreSQL, Telegram y Ollama.
 
 ## Respaldo de la base de datos
