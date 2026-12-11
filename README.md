@@ -30,6 +30,14 @@ Los puertos se pueden configurar en `.env`. PostgreSQL, n8n, Metabase y Ollama q
 
 ![Dashboard de EcoBici 2023–2025 en Metabase](capturas/Metabase/Metabase.png)
 
+### Respuestas de Telegram
+
+![Resumen anual de viajes y variación porcentual](capturas/Telegram/Captura_1.png)
+
+![Comparativa entre los semestres de 2025](capturas/Telegram/Captura_2.png)
+
+![Resumen mensual de octubre de 2025](capturas/Telegram/Captura_3.png)
+
 > Los CSV originales no se incluyen en el repositorio porque ocupan varios GB. El workflow principal de Telegram está exportado en `workflows/Consultas_EcoBici_por_Telegram.json` sin referencias a credenciales de la instancia. Al importarlo, hay que seleccionar las credenciales propias de PostgreSQL, Telegram y Ollama.
 
 ## Respaldo de la base de datos
