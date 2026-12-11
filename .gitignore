@@ -3,16 +3,15 @@
 !.env.example
 *.log
 
-# Datos de trabajo: los CSV/ZIP originales ocupan varios GB y no se publican
+# Working data: original CSV/ZIP files are large and are not published
 datos/originales/
 recorridos-realizados-2025/
 *.csv
 *.zip
 workflows/local/
 
-# Respaldo de PostgreSQL: se publicar� aparte como asset de una Release
+# PostgreSQL backup: published separately as a GitHub Release asset
 BD/
 
-# Capturas antiguas archivadas localmente
+# Archived Metabase screenshots
 capturas/Metabase/anteriores/
-
