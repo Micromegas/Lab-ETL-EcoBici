@@ -18,9 +18,15 @@ Los puertos se pueden configurar en `.env`. PostgreSQL, n8n, Metabase y Ollama q
 - Datos normalizados en `public.ecobici_trips`, con recorridos de 2023–2025.
 - Gráficos en Metabase de viajes por mes y comparación por año.
 - Consultas por Telegram: resumen general, top de estaciones de origen, resumen mensual, comparación anual y top 5 de orígenes por año.
-- PostgreSQL conserva las tablas raw para comparar los datos originales con los normalizados.
+- El respaldo público distribuye la tabla normalizada `public.ecobici_trips`; no incluye los CSV originales ni las tablas raw.
 
 > Los CSV originales no se incluyen en el repositorio porque ocupan varios GB. El workflow principal de Telegram está exportado en `workflows/Consultas_EcoBici_por_Telegram.json` sin referencias a credenciales de la instancia. Al importarlo, hay que seleccionar las credenciales propias de PostgreSQL, Telegram y Ollama.
+
+## Respaldo de la base de datos
+
+Descargá [ecobici_trips_2023_2025.backup](https://github.com/Micromegas/Lab-ETL-EcoBici/releases/download/v1.0.0/ecobici_trips_2023_2025.backup) desde la Release `v1.0.0`. El archivo contiene únicamente la tabla `public.ecobici_trips` con los viajes de 2023–2025; no contiene tablas internas de n8n.
+
+Para restaurarlo, iniciá los servicios con `docker compose up -d`. En DBeaver, conectate a `etl_lab`, elegí **Tools → Restore**, seleccioná el formato **Custom** y abrí el archivo descargado.
 
 ## Inicio
 
