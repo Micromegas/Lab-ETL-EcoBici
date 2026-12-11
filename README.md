@@ -75,4 +75,3 @@ El uso de GPU NVIDIA depende de que Docker tenga acceso a la GPU. En equipos sin
 - `docker compose down` elimina los contenedores y conserva los volúmenes.
 - `docker compose down -v` también elimina los volúmenes y sus datos.
 
-No subas `.env`, credenciales, exportaciones de credenciales de n8n ni los archivos CSV/ZIP originales al repositorio.
