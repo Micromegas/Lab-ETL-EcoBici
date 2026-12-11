@@ -1,0 +1,548 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -1232,
+        160
+      ],
+      "id": "e01a4dd5-38ce-4eae-a697-9aa490df33d5",
+      "name": "Telegram Trigger",
+      "webhookId": "1a5139bf-cd98-4bf9-8880-f65ec162d97c"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ 'Resumen EcoBici\\n\\n' +\n'Total de viajes: ' + $json.total_viajes + '\\n' +\n'Duraciones faltantes: ' + $json.duracion_faltante + '\\n' +\n'Viajes de más de 24 horas: ' + $json.viajes_mas_24h + '\\n' +\n'Viajes de más de 48 horas: ' + $json.viajes_mas_48h + '\\n' +\n'Duración promedio: ' + $json.promedio_minutos + ' minutos' }}",
+        "replyMarkup": "=none",
+        "forceReply": {},
+        "replyKeyboardOptions": {},
+        "replyKeyboardRemove": {},
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        -640
+      ],
+      "id": "c447f7f7-2d18-4981-a6c6-d868ccf08074",
+      "name": "Send a text message",
+      "webhookId": "a921aaed-380a-4a25-ac27-3bad0e08c55b"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ 'Top 5 estaciones de origen\\n\\n' + $json.top_5_origen }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        -416
+      ],
+      "id": "6edbdcbf-fe3c-4efc-b3b1-f85837592ac8",
+      "name": "Send a text message1",
+      "webhookId": "f756ef4b-f4d5-439c-8784-3303d3ac13b6"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.message.text }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "resumen",
+              "description": "consultas sobre el total de viajes, duraciones faltantes, viajes de más de 24 o 48 horas y duración promedio."
+            },
+            {
+              "category": "top_estaciones",
+              "description": "consultas sobre las estaciones de origen más usadas, las cinco principales o el ranking de estaciones."
+            },
+            {
+              "category": "comparativa_2025",
+              "description": "consultas que pidan comparar el primer semestre de 2025 con el segundo semestre, o comparar enero-junio con julio-diciembre. Incluye diferencias en cantidad de viajes, duraciones faltantes, viajes de más de 24 y 48 horas, y duración promedio."
+            },
+            {
+              "category": "viajes_por_mes",
+              "description": "consultas sobre la cantidad de viajes o sus estadísticas para un mes específico de 2025. Por ejemplo: “¿Cuántos viajes hubo en octubre de 2025?” o “Dame el resumen de marzo de 2025”"
+            },
+            {
+              "category": "comparativa_anual",
+              "description": "Consultas que piden comparar el total de viajes entre años completos, especialmente 2023, 2024 y 2025; identificar qué año tuvo más viajes o preguntar la diferencia entre años. Ejemplos: “Compara los viajes de 2023, 2024 y 2025”, “¿Qué año tuvo más viajes?” y “¿Cuánto aumentaron los viajes de 2023 a 2024?”. No usar esta categoría para comparar semestres de 2025."
+            },
+            {
+              "category": "top_estaciones_por_anio",
+              "description": "Consultas que solicitan el top 5 de estaciones de origen para un año específico (2023, 2024 o 2025). Usar solo si se menciona un año. Si preguntan por el top 5 sin indicar año, usar la categoría existente de top de estaciones general."
+            }
+          ]
+        },
+        "options": {
+          "fallback": "other"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        -912,
+        80
+      ],
+      "id": "1c37a942-13f8-47aa-a389-6c54204aa58c",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "model": "qwen3.5:9b",
+        "options": {
+          "think": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -1024,
+        416
+      ],
+      "id": "5f934571-7c95-4c2c-aac9-83e99c66ee70",
+      "name": "Ollama Chat Model"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n  COUNT(*) AS total_viajes,\n  COUNT(*) FILTER (WHERE duration_seconds IS NULL) AS duracion_faltante,\n  COUNT(*) FILTER (WHERE duration_seconds > 86400) AS viajes_mas_24h,\n  COUNT(*) FILTER (WHERE duration_seconds > 172800) AS viajes_mas_48h,\n  ROUND(AVG(duration_seconds) / 60.0, 1) AS promedio_minutos\nFROM public.ecobici_trips;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        -384,
+        -640
+      ],
+      "id": "85517872-74eb-487c-9710-1c711b25a6c6",
+      "name": "Execute a SQL query - Resumen"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT STRING_AGG(\n  FORMAT('%s (%s viajes)', origin_station, cantidad),\n  E'\\n' ORDER BY cantidad DESC\n) AS top_5_origen\nFROM (\n  SELECT origin_station, COUNT(*) AS cantidad\n  FROM public.ecobici_trips\n  WHERE origin_station IS NOT NULL\n    AND BTRIM(origin_station) <> ''\n  GROUP BY origin_station\n  ORDER BY cantidad DESC\n  LIMIT 5\n) AS top5;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        -416,
+        -416
+      ],
+      "id": "1c0bb904-e3b5-43cb-bd64-800fc1bcb3fb",
+      "name": "Execute a SQL query - Top 5"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ 'Comparativa EcoBici 2025\\n\\n' +\n'Período 1: ' + $json.periodo_1_desde + ' a ' + $json.periodo_1_hasta + '\\n' +\n'Viajes: ' + $json.viajes_p1 + '\\n' +\n'Duraciones faltantes: ' + $json.sin_duracion_p1 + '\\n' +\n'Viajes de más de 24 horas: ' + $json.mas_24h_p1 + '\\n' +\n'Viajes de más de 48 horas: ' + $json.mas_48h_p1 + '\\n' +\n'Duración promedio: ' + $json.promedio_minutos_p1 + ' minutos\\n\\n' +\n'Período 2: ' + $json.periodo_2_desde + ' a ' + $json.periodo_2_hasta + '\\n' +\n'Viajes: ' + $json.viajes_p2 + '\\n' +\n'Duraciones faltantes: ' + $json.sin_duracion_p2 + '\\n' +\n'Viajes de más de 24 horas: ' + $json.mas_24h_p2 + '\\n' +\n'Viajes de más de 48 horas: ' + $json.mas_48h_p2 + '\\n' +\n'Duración promedio: ' + $json.promedio_minutos_p2 + ' minutos\\n\\n' +\n'Diferencia de viajes: ' + $json.diferencia_viajes + '\\n' +\n'Variación porcentual: ' + $json.variacion_porcentual + '%' }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -48,
+        -224
+      ],
+      "id": "b6310d65-b63c-43fb-989f-8f674e890304",
+      "name": "Send a text message2",
+      "webhookId": "f48e8250-ca17-410a-82bb-ce17ddd464e7"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH metricas AS (\n  SELECT\n    COUNT(*) FILTER (\n      WHERE started_at::date BETWEEN DATE '2025-01-01' AND DATE '2025-06-30'\n    ) AS viajes_p1,\n    COUNT(*) FILTER (\n      WHERE started_at::date BETWEEN DATE '2025-01-01' AND DATE '2025-06-30'\n        AND duration_seconds IS NULL\n    ) AS sin_duracion_p1,\n    COUNT(*) FILTER (\n      WHERE started_at::date BETWEEN DATE '2025-01-01' AND DATE '2025-06-30'\n        AND duration_seconds > 86400\n    ) AS mas_24h_p1,\n    COUNT(*) FILTER (\n      WHERE started_at::date BETWEEN DATE '2025-01-01' AND DATE '2025-06-30'\n        AND duration_seconds > 172800\n    ) AS mas_48h_p1,\n    ROUND(\n      (AVG(duration_seconds) FILTER (\n        WHERE started_at::date BETWEEN DATE '2025-01-01' AND DATE '2025-06-30'\n      )) / 60.0,\n      1\n    ) AS promedio_minutos_p1,\n\n    COUNT(*) FILTER (\n      WHERE started_at::date BETWEEN DATE '2025-07-01' AND DATE '2025-12-31'\n    ) AS viajes_p2,\n    COUNT(*) FILTER (\n      WHERE started_at::date BETWEEN DATE '2025-07-01' AND DATE '2025-12-31'\n        AND duration_seconds IS NULL\n    ) AS sin_duracion_p2,\n    COUNT(*) FILTER (\n      WHERE started_at::date BETWEEN DATE '2025-07-01' AND DATE '2025-12-31'\n        AND duration_seconds > 86400\n    ) AS mas_24h_p2,\n    COUNT(*) FILTER (\n      WHERE started_at::date BETWEEN DATE '2025-07-01' AND DATE '2025-12-31'\n        AND duration_seconds > 172800\n    ) AS mas_48h_p2,\n    ROUND(\n      (AVG(duration_seconds) FILTER (\n        WHERE started_at::date BETWEEN DATE '2025-07-01' AND DATE '2025-12-31'\n      )) / 60.0,\n      1\n    ) AS promedio_minutos_p2\n  FROM public.ecobici_trips\n)\nSELECT\n  DATE '2025-01-01' AS periodo_1_desde,\n  DATE '2025-06-30' AS periodo_1_hasta,\n  DATE '2025-07-01' AS periodo_2_desde,\n  DATE '2025-12-31' AS periodo_2_hasta,\n  metricas.*,\n  viajes_p2 - viajes_p1 AS diferencia_viajes,\n  ROUND(\n    (viajes_p2 - viajes_p1) * 100.0 / NULLIF(viajes_p1, 0),\n    1\n  ) AS variacion_porcentual\nFROM metricas;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        -416,
+        -224
+      ],
+      "id": "4d9de93a-24f8-463e-8fa2-072635332da1",
+      "name": "Execute a SQL query - comparativa_2025"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ 'Resumen EcoBici - ' + $json.periodo + '\\n\\n' +\n'Total de viajes: ' + $json.total_viajes + '\\n' +\n'Duraciones faltantes: ' + $json.duracion_faltante + '\\n' +\n'Viajes de más de 24 horas: ' + $json.viajes_mas_24h + '\\n' +\n'Viajes de más de 48 horas: ' + $json.viajes_mas_48h + '\\n' +\n'Duración promedio: ' + $json.promedio_minutos + ' minutos' }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        -64
+      ],
+      "id": "c3c36dee-3f0e-45fe-a617-f3b692671807",
+      "name": "Send a text message3",
+      "webhookId": "9f3cdd34-41ee-47af-ac68-33531b52e50f"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.message.text }}",
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n  \"mes\": 10,\n  \"anio\": 2025\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        -64
+      ],
+      "id": "bcafa29c-c346-406b-ad65-f8034808a744",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "model": "qwen3.5:9b",
+        "options": {
+          "think": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        128
+      ],
+      "id": "087cd36a-7529-4274-b3d6-83eda038516d",
+      "name": "Ollama Chat Model1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH periodo AS (\n  SELECT MAKE_DATE($1::int, $2::int, 1) AS desde\n)\nSELECT\n  TO_CHAR(p.desde, 'YYYY-MM') AS periodo,\n  COUNT(*) AS total_viajes,\n  COUNT(*) FILTER (\n    WHERE t.duration_seconds IS NULL\n  ) AS duracion_faltante,\n  COUNT(*) FILTER (\n    WHERE t.duration_seconds > 86400\n  ) AS viajes_mas_24h,\n  COUNT(*) FILTER (\n    WHERE t.duration_seconds > 172800\n  ) AS viajes_mas_48h,\n  ROUND(AVG(t.duration_seconds) / 60.0, 1) AS promedio_minutos\nFROM public.ecobici_trips AS t\nCROSS JOIN periodo AS p\nWHERE t.started_at >= p.desde\n  AND t.started_at < p.desde + INTERVAL '1 month'\nGROUP BY p.desde;",
+        "options": {
+          "queryReplacement": "={{ [$json.output.anio, $json.output.mes] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        304,
+        -64
+      ],
+      "id": "4b3949b9-a76a-4c00-b2b1-e3a1b220ec1c",
+      "name": "Execute a SQL query"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "Por ahora puedo responder estas consultas:  • Resumen general de viajes • Top 5 estaciones de origen • Comparativa entre semestres de 2025 • Viajes de un mes de 2025 (ej.: “¿Cuántos viajes hubo en octubre de 2025?”) • Comparativa anual entre 2023, 2024 y 2025 • Top 5 estaciones de origen por año (2023–2025)",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -496,
+        688
+      ],
+      "id": "ebf67af3-7fa9-412d-a963-ed79b7bc33e3",
+      "name": "Send a text message4",
+      "webhookId": "5d4ea38e-ea72-4e10-bcb9-aa61dbbc0f91"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH anual AS (\n  SELECT\n    EXTRACT(YEAR FROM started_at)::int AS anio,\n    COUNT(*) AS total_viajes,\n    COUNT(*) FILTER (WHERE duration_seconds IS NULL) AS duraciones_faltantes,\n    COUNT(*) FILTER (WHERE duration_seconds = 0) AS duraciones_cero,\n    COUNT(*) FILTER (WHERE duration_seconds > 86400) AS viajes_mas_24h,\n    COUNT(*) FILTER (WHERE duration_seconds > 172800) AS viajes_mas_48h,\n    ROUND(\n      AVG(duration_seconds) FILTER (WHERE duration_seconds > 0) / 60.0,\n      1\n    ) AS promedio_minutos\n  FROM public.ecobici_trips\n  WHERE started_at >= TIMESTAMP '2023-01-01'\n    AND started_at <  TIMESTAMP '2026-01-01'\n  GROUP BY 1\n),\ncomparacion AS (\n  SELECT\n    *,\n    LAG(anio) OVER (ORDER BY anio) AS anio_anterior,\n    LAG(total_viajes) OVER (ORDER BY anio) AS viajes_anio_anterior\n  FROM anual\n),\nvariacion AS (\n  SELECT\n    *,\n    ROUND(\n      100.0 * (total_viajes - viajes_anio_anterior)\n      / NULLIF(viajes_anio_anterior, 0),\n      1\n    ) AS variacion_porcentual\n  FROM comparacion\n)\nSELECT STRING_AGG(\n  FORMAT(\n    E'EcoBici %s\\nViajes: %s\\nDuraciones faltantes: %s\\nDuraciones cero: %s\\nViajes de más de 24 h: %s\\nViajes de más de 48 h: %s\\nPromedio, excluyendo ceros: %s min%s',\n    anio,\n    total_viajes,\n    duraciones_faltantes,\n    duraciones_cero,\n    viajes_mas_24h,\n    viajes_mas_48h,\n    promedio_minutos,\n    CASE\n      WHEN viajes_anio_anterior IS NULL THEN ''\n      ELSE E'\\nVariación respecto de '\n        || anio_anterior::text || ': '\n        || CASE WHEN variacion_porcentual > 0 THEN '+' ELSE '' END\n        || variacion_porcentual::text || '%'\n    END\n  ),\n  E'\\n\\n' ORDER BY anio\n) AS reporte\nFROM variacion;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        -176,
+        320
+      ],
+      "id": "6dddaa96-4998-4552-9f0c-5e73c5f511ab",
+      "name": "Execute a SQL query1"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ $json.reporte }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        432,
+        320
+      ],
+      "id": "b5ce24a6-19a3-41ec-8f94-a22d73aad6a8",
+      "name": "Send a text message5",
+      "webhookId": "1b2ce717-d6ba-4ca5-9232-eb45e742f4fb"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.message.text }}",
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n  \"anio\": 2025\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        -80,
+        560
+      ],
+      "id": "7e4f4b6f-5c08-4d8a-98fa-152798c2a325",
+      "name": "Information Extractor - Extraer año top estaciones."
+    },
+    {
+      "parameters": {
+        "model": "qwen3.5:9b",
+        "options": {
+          "think": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        768
+      ],
+      "id": "6e37bfed-661b-40bc-bd79-2c2295d5918c",
+      "name": "Ollama Chat Model2"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH top_estaciones AS (\n  SELECT\n    BTRIM(origin_station) AS estacion,\n    COUNT(*) AS viajes\n  FROM public.ecobici_trips\n  WHERE started_at >= MAKE_DATE($1::int, 1, 1)\n    AND started_at < MAKE_DATE($1::int + 1, 1, 1)\n    AND NULLIF(BTRIM(origin_station), '') IS NOT NULL\n  GROUP BY BTRIM(origin_station)\n  ORDER BY COUNT(*) DESC\n  LIMIT 5\n)\nSELECT\n  $1::int AS anio,\n  COALESCE(\n    STRING_AGG(\n      FORMAT('%s (%s viajes)', estacion, viajes),\n      E'\\n' ORDER BY viajes DESC\n    ),\n    'No hay datos para ese año.'\n  ) AS top_5_origen\nFROM top_estaciones;",
+        "options": {
+          "queryReplacement": "={{ [ $json.output.anio ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        288,
+        560
+      ],
+      "id": "2ee837a4-dfb8-42ad-a4b3-1097324e9ec7",
+      "name": "Execute a SQL query2"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "=Top 5 estaciones de origen - {{$json.anio}}\n\n{{$json.top_5_origen}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        560
+      ],
+      "id": "beec271e-c34f-4c19-8721-d6583c6b983a",
+      "name": "Send a text message6",
+      "webhookId": "76d232d8-e25c-49fd-aaa6-94cd0a78c8d7"
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        []
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query - Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute a SQL query - Top 5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute a SQL query - comparativa_2025",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Information Extractor - Extraer año top estaciones.",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query - Resumen": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query - Top 5": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query - comparativa_2025": {
+      "main": [
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Send a text message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor - Extraer año top estaciones.": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor - Extraer año top estaciones.",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query2": {
+      "main": [
+        [
+          {
+            "node": "Send a text message6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}
